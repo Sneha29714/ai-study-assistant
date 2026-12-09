@@ -5,17 +5,26 @@ import "./Flashcard.css";
 
 function Flashcard() {
   const { id } = useParams();
+
+  const token = sessionStorage.getItem("token");
+
+  const authConfig = {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  };
   const [flashcards, setFlashcards] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchFlashcards();
-  }, []);
+  }, [id]);
 
   const fetchFlashcards = async () => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/notes/${id}`
+        `http://localhost:5000/notes/${id}`,
+        authConfig
       );
       console.log(res.data);
       // Convert JSON string to array
@@ -23,7 +32,6 @@ function Flashcard() {
       ? JSON.parse(res.data.flashcards)
       : [];
 
-setFlashcards(cards);
 
       setFlashcards(cards);
     } catch (err) {

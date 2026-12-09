@@ -9,11 +9,19 @@ function Progress() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const token = sessionStorage.getItem("token");
+
+  const authConfig = {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  };
   useEffect(() => {
     const fetchProgress = async () => {
       try {
         const response = await axios.get(
-          "http://localhost:5000/progress/dashboard"
+          "http://localhost:5000/progress/dashboard",
+          authConfig
         );
         setData(response.data);
       } catch (err) {

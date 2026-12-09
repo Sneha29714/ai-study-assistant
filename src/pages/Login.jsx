@@ -34,6 +34,19 @@ function Login() {
 
             const data = await response.json();
 
+            console.log("Login response successful:", response.ok);
+console.log("Token received:", !!data.token);
+
+if (data.token) {
+    const payload = JSON.parse(
+        atob(data.token.split(".")[1])
+    );
+
+    console.log("Issued:", new Date(payload.iat * 1000));
+    console.log("Expires:", new Date(payload.exp * 1000));
+    console.log("Current:", new Date());
+}
+
             if (!response.ok) {
                 throw new Error(data.message || "Login failed");
             }

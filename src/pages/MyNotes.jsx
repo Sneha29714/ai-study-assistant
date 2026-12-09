@@ -7,131 +7,184 @@ import Navbar from "../components/Navbar";
 function MyNotes() {
     const [notes, setNotes] = useState([]);
     const navigate = useNavigate();
-    
 
-    const deleteNote = async (id) => {
-    try {
-        console.log("Deleting:", id);
-        const token = localStorage.getItem("token");
+    // Get token
+    const token = sessionStorage.getItem("token");
 
-        await axios.delete(`http://localhost:5000/notes/${id}`, {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        });
-      useEffect(() => {
-      fetchNotes();
-      }, []);
-
-const fetchNotes = async () => {
-    try {
-        const token = localStorage.getItem("token");
-
-        const res = await axios.get("http://localhost:5000/notes", {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        });
-
-        setNotes(res.data);
-
-    } catch (err) {
-        console.error("Failed to fetch notes:", err);
-    }
-};
-        setNotes(notes.filter(note => note.id !== id));
-    } catch (err) {
-        console.log(err);
-    }
+    // Common authorization headers
+    const authHeaders = {
+        Authorization: `Bearer ${token}`
     };
 
-  const handleSummary = async (note) => {
-  try {
-    if (!note.summary) {
-      await axios.post(
-        `http://localhost:5000/notes/${note.id}/summary`
-      );
-    }
+    // Fetch notes when page loads
+    const fetchNotes = async () => {
+        try {
+            console.log("Fetching notes...");
 
-    navigate(`/summary/${note.id}`);
-  } catch (err) {
-    console.error(err);
-  }
-  };
+            const res = await axios.get(
+                "http://localhost:5000/notes",
+                { headers: authHeaders }
+            );
 
-  const handleFlashcards = async (note) => {
-  try {
-    if (!note.flashcards) {
-      await axios.post(
-        `http://localhost:5000/notes/${note.id}/flashcards`
-      );
-    }
+            console.log("Notes received:", res.data);
 
-    navigate(`/flashcard/${note.id}`);
-  } catch (err) {
-    console.error(err);
-  }
-  };
+            setNotes(res.data);
 
-  const handleQuiz = async (note) => {
-  try {
-    if (!note.quiz) {
-      await axios.post(
-        `http://localhost:5000/notes/${note.id}/quiz`
-      );
-    }
+        } catch (err) {
+            console.error(
+                "Failed to fetch notes:",
+                err.response?.data || err.message
+            );
+        }
+    };
 
-    navigate(`/quiz/${note.id}`);
-  } catch (err) {
-    console.error(err);
-  }
-  };
+    useEffect(() => {
+        fetchNotes();
+    }, []);
+
+    // Delete note
+    const deleteNote = async (id) => {
+        try {
+            await axios.delete(
+                `http://localhost:5000/notes/${id}`,
+                { headers: authHeaders }
+            );
+
+            setNotes(prev =>
+                prev.filter(note => note.id !== id)
+            );
+
+        } catch (err) {
+            console.error("Delete failed:", err.response?.data || err.message);
+        }
+    };
+
+    // Generate summary
+    const handleSummary = async (note) => {
+        try {
+            if (!note.summary) {
+                await axios.post(
+                    `http://localhost:5000/notes/${note.id}/summary`,
+                    {},
+                    { headers: authHeaders }
+                );
+            }
+
+            navigate(`/summary/${note.id}`);
+
+        } catch (err) {
+            console.error("Summary error:", err.response?.data || err.message);
+        }
+    };
+
+    // Generate flashcards
+    const handleFlashcards = async (note) => {
+        try {
+            if (!note.flashcards) {
+                await axios.post(
+                    `http://localhost:5000/notes/${note.id}/flashcards`,
+                    {},
+                    { headers: authHeaders }
+                );
+            }
+
+            navigate(`/flashcard/${note.id}`);
+
+        } catch (err) {
+            console.error("Flashcard error:", err.response?.data || err.message);
+        }
+    };
+
+    // Generate quiz
+    const handleQuiz = async (note) => {
+        try {
+            if (!note.quiz) {
+                await axios.post(
+                    `http://localhost:5000/notes/${note.id}/quiz`,
+                    {},
+                    { headers: authHeaders }
+                );
+            }
+
+            navigate(`/quiz/${note.id}`);
+
+        } catch (err) {
+            console.error("Quiz error:", err.response?.data || err.message);
+        }
+    };
 
     return (
         <>
-            <br></br><br></br><br></br>
+            <Navbar />
+
+            <br /><br /><br />
+
             <div className="notes-container">
-  {notes.map((note) => (
-    <div className="note-card" key={note.id}>
 
-      <h2 className="note-title">
-        {note.title}
-      </h2>
+                {notes.length === 0 && (
+                    <p>No notes uploaded yet.</p>
+                )}
 
-      <p className="date">
-        Uploaded:
-        {" "}
-        {new Date(note.uploadedAt).toLocaleDateString()}
-      </p>
+                {notes.map((note) => (
+                    <div className="note-card" key={note.id}>
 
-      <div className="button-group">
+                        <h2 className="note-title">
+                            {note.title}
+                        </h2>
 
-        <button className="view-btn" onClick={() =>window.open(`http://localhost:5000/${note.filePath}`, "_blank")}>
-          📄 View PDF
-        </button>
+                        <p className="date">
+                            Uploaded:{" "}
+                            {new Date(note.uploadedAt).toLocaleDateString()}
+                        </p>
 
-        <button className="study-btn" onClick={() => handleSummary(note)} >
-          {note.summary ? "✔ Summary" : "➕ Summary"}
-        </button>
+                        <div className="button-group">
 
-        <button className="study-btn" onClick={() => handleQuiz(note)}>
-          {note.quiz?.length ? "✔ Quiz" : "➕ Quiz"}
-        </button>
+                            <button
+                                className="view-btn"
+                                onClick={() =>
+                                    window.open(
+                                        `http://localhost:5000/${note.filePath}`,
+                                        "_blank"
+                                    )
+                                }
+                            >
+                                📄 View PDF
+                            </button>
 
-        <button className="study-btn" onClick={() => handleFlashcards(note)}>
-          {note.flashcards?.length ? "✔ Flashcards" : "➕ Flashcards"}
-        </button>
+                            <button
+                                className="study-btn"
+                                onClick={() => handleSummary(note)}
+                            >
+                                {note.summary ? "✔ Summary" : "➕ Summary"}
+                            </button>
 
-        <button className="delete-btn" onClick={() => deleteNote(note.id)}>
-          🗑 Delete
-        </button>
+                            <button
+                                className="study-btn"
+                                onClick={() => handleQuiz(note)}
+                            >
+                                {note.quiz?.length ? "✔ Quiz" : "➕ Quiz"}
+                            </button>
 
-      </div>
+                            <button
+                                className="study-btn"
+                                onClick={() => handleFlashcards(note)}
+                            >
+                                {note.flashcards?.length ? "✔ Flashcards" : "➕ Flashcards"}
+                            </button>
 
-                </div>
-            ))}
-        </div>
-    </>
+                            <button
+                                className="delete-btn"
+                                onClick={() => deleteNote(note.id)}
+                            >
+                                🗑 Delete
+                            </button>
+
+                        </div>
+                    </div>
+                ))}
+
+            </div>
+        </>
     );
 }
 

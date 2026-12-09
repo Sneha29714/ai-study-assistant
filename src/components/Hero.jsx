@@ -19,10 +19,7 @@ function Hero() {
             Designed to boost your focus and supercharge your productivity.
         </p>
 
-        <div className="hero-buttons">
-          <button className="btn btn-primary">Get Started →</button> 
-        </div>
-
+        
       </div>
 
 

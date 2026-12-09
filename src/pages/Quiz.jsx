@@ -6,6 +6,13 @@ import "./Quiz.css";
 function Quiz() {
   const { id } = useParams();
 
+  const token = sessionStorage.getItem("token");
+
+  const authConfig = {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  };
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentQuestion, setCurrentQuestion] = useState(0);
@@ -24,7 +31,8 @@ function Quiz() {
     const fetchQuiz = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:5000/notes/${id}`
+          `http://localhost:5000/notes/${id}`,
+          authConfig
         );
 
         const rawQuiz = res.data.quiz;
@@ -45,7 +53,8 @@ function Quiz() {
     const fetchHistory = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:5000/notes/${id}/quiz-attempts`
+          `http://localhost:5000/notes/${id}/quiz-attempts`,
+          authConfig
         );
         setHistory(res.data);
       } catch (err) {
@@ -97,7 +106,8 @@ const handleNext = async () => {
     try {
       const res = await axios.post(
         `http://localhost:5000/notes/${id}/quiz-attempts`,
-        { answers }
+        { answers },
+        authConfig
       );
 
       setHistory((prev) => [res.data.attempt, ...prev]);

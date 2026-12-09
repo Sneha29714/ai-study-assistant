@@ -36,8 +36,12 @@ const uploadFile = async (selectedFile) => {
   formData.append("file", selectedFile);
 
   try {
-      const token = localStorage.getItem("token");
+      const token = sessionStorage.getItem("token");
 
+      console.log("Token:", token);
+console.log("Request headers:", {
+    Authorization: `Bearer ${token}`
+});
     const res = await fetch("http://localhost:5000/upload", {
       method: "POST",
       body: formData,

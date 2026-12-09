@@ -45,50 +45,71 @@ const storage = multer.diskStorage({
 const upload = multer({ storage:storage });
 
 
-app.post("/upload", authMiddleware, upload.single("file"), async (req, res)=>{
-    try{
-    console.log("UPLOAD ROUTE HIT");
-    
-    const file = req.file;
-    let extractedText = "";
+app.post("/upload", authMiddleware, upload.single("file"), async (req, res) => {
+    try {
+        console.log("\n========== UPLOAD DEBUG ==========");
 
-    if (file.mimetype === "application/pdf") {
-    const pdfBuffer = fs.readFileSync(file.path);
-    const pdfData = await pdfParse(pdfBuffer);
-    extractedText = pdfData.text;
-    }
-    else if (file.mimetype.startsWith("image/")) {
-    // TODO: OCR code here
-    }
-    else if (
-    file.mimetype ===
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    ) {
-    // TODO: DOCX parser here
-    }
-    else {
-    return res.status(400).json({
-        message: "Unsupported file type"
-    });
-}
+        // STEP 1: Check file
+        console.log("STEP 1: Checking uploaded file");
 
-const note = await prisma.note.create({
-    data: {
-        title: path.parse(file.originalname).name,
-        fileName: file.originalname,
-        filePath: file.path,
-        extractedText: extractedText,
-        userId: req.userId
-    }
-});
-    res.json({
-        message: "File uploaded successfully",
-        note
-    });
-    
+        if (!req.file) {
+            return res.status(400).json({
+                message: "No file received"
+            });
+        }
+
+        const file = req.file;
+
+        console.log("File:", file.originalname);
+        console.log("Path:", file.path);
+
+        // STEP 2: Extract PDF text
+        let extractedText = "";
+
+        if (file.mimetype === "application/pdf") {
+            console.log("STEP 2: Starting PDF extraction");
+
+            const pdfBuffer = fs.readFileSync(file.path);
+            const pdfData = await pdfParse(pdfBuffer);
+
+            extractedText = pdfData.text;
+
+            console.log("PDF extraction completed");
+            console.log("Extracted text length:", extractedText.length);
+        } else {
+            return res.status(400).json({
+                message: "Only PDF files are supported currently"
+            });
+        }
+
+        // STEP 3: Save to database
+        console.log("STEP 3: Saving note to database");
+
+        const note = await prisma.note.create({
+            data: {
+                title: path.parse(file.originalname).name,
+                fileName: file.originalname,
+                filePath: file.path,
+                extractedText: extractedText,
+                userId: req.userId
+            }
+        });
+
+        console.log("STEP 4: Note saved successfully");
+        console.log("Note ID:", note.id);
+
+        return res.status(201).json({
+            message: "File uploaded successfully",
+            note
+        });
+
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Upload failed" });
+        console.error("UPLOAD ERROR:", err);
+
+        return res.status(500).json({
+            message: "Upload failed",
+            error: err.message
+        });
     }
 });
 
@@ -221,6 +242,7 @@ app.post("/notes/:id/quiz", authMiddleware, async (req, res) => {
 
 app.get("/notes", authMiddleware, async (req, res) => {
     try {
+        console.log("Fetching notes for user:", req.userId);
         const notes = await prisma.note.findMany({
             where: {
                 userId: req.userId
@@ -229,6 +251,9 @@ app.get("/notes", authMiddleware, async (req, res) => {
                 uploadedAt: "desc"
             }
         });
+
+        console.log("Notes found:", notes.length);
+        console.log("Notes:", notes.map(n => n.id));
 
         res.json(notes);
 

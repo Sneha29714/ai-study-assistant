@@ -1,35 +1,43 @@
+
 const jwt = require("jsonwebtoken");
 
 const authMiddleware = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ message: "No token provided" });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  // Decode the exact token received by backend
+  const decoded = jwt.decode(token);
+
+  console.log("\n========== JWT DEBUG ==========");
+  console.log("Token received:", !!token);
+
+  if (!decoded) {
+    console.log("Invalid token payload");
+    return res.status(401).json({ message: "Invalid token" });
+  }
+
+  console.log("User ID:", decoded.userId);
+  console.log("Issued:", new Date(decoded.iat * 1000).toISOString());
+  console.log("Expires:", new Date(decoded.exp * 1000).toISOString());
+  console.log("Current:", new Date().toISOString());
+
   try {
-    // 1. Get token from request header
-    const authHeader = req.headers.authorization;
+    const verified = jwt.verify(token, process.env.JWT_SECRET);
 
-    console.log("Authorization header exists:", !!authHeader);
-    console.log("Bearer format:", authHeader?.startsWith("Bearer ") ?? false);
+    req.userId = verified.userId;
+    console.log("JWT STATUS: VALID");
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        message: "Access denied. Please login."
-      });
-    }
-
-    // 2. Extract token
-    const token = authHeader.split(" ")[1];
-
-    console.log("Token exists:", !!token);
-
-    // 3. Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // 4. Store user ID for future routes
-    req.userId = decoded.userId;
-
-    // 5. Allow request to continue
     next();
 
   } catch (error) {
-    console.error("JWT verification error:", error.name, error.message);
+    console.log("JWT STATUS:", error.name);
+    console.log("ERROR:", error.message);
+
     return res.status(401).json({
       message: "Invalid or expired token"
     });
