@@ -63,6 +63,7 @@ cd ai-study-assistant
 ```bash
 cd backend
 npm install
+npm start
 ```
 
 **3. Configure environment variables**
@@ -93,4 +94,4 @@ Use the development script configured in `backend/package.json`.
 Open another terminal:
 
 ```bash
-cd
+npm run dev
